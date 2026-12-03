@@ -1,3 +1,3 @@
-# See AGENTS.md
+# Development guide
 
-Follow the instructions in `AGENTS.md`.
+For project setup and contribution instructions, see `README.md` and `docs/DEVELOPMENT.md`.

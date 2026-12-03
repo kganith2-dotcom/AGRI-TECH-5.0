@@ -1,39 +1,90 @@
-# Base44 App — TanStack Start
+# AGRI-TECH 5.0
 
-A full-stack Base44 app: [TanStack Start](https://tanstack.com/start) (React 19, plain JavaScript) with file-based routes, server functions and server routes, server-rendered and hosted by Base44.
+AGRI-TECH 5.0 is a JavaScript project repository. At the moment, the repository contains the build configuration and dependency manifests, but it does not contain the application source directory (`src/`). That means there is not yet a working screen or feature set to describe, and the development server may not start until the app source is added.
 
-## What is in the starter
+This guide explains what is here, how to install the project dependencies, and what is needed to run it once the application files are available.
 
-| Route | File |
-| --- | --- |
-| `/` | `src/routes/index.jsx` — a placeholder home page, replaced by the app's own |
+## Requirements
 
-## Run locally
+- Git
+- Node.js 20.19+ or 22.12+
+- npm (included with Node.js)
+- A Base44 account and the Base44 CLI for Base44-backed local development and deployment
+
+## Download and install
+
+Clone the repository and install the exact dependency versions recorded in `package-lock.json`:
 
 ```bash
+git clone https://github.com/kganith2-dotcom/AGRI-TECH-5.0.git
+cd AGRI-TECH-5.0
 npm ci
-base44 login   # one-time per machine
-base44 link    # one-time per clone
-base44 dev     # local backend + app together
 ```
 
-## Build and publish
+`npm ci` installs the project libraries from the lockfile. You do not need to download library files manually. The installed packages go into `node_modules/`, which is generated locally and should not be committed.
+
+## Configuration
+
+Copy the example environment file if you need to set the Base44 application ID:
 
 ```bash
-npm run build         # -> dist/client (assets) + dist/server (the Worker)
-base44 deploy         # or publish from the Base44 builder
+cp .env.example .env.local
 ```
 
-There is no `index.html`: the HTML document is rendered on the server from `src/routes/__root.jsx`. The build runs through the [Cloudflare Vite plugin](https://developers.cloudflare.com/workers/vite-plugin/), so dev and build both execute server code in `workerd`.
+Replace the placeholder with the application ID for your own Base44 app. The `VITE_` prefix means this value can be included in browser-side code; do not put passwords, API keys, or other secrets in it. Keep secrets in the appropriate Base44 secret settings instead. `.env.local` is intended for local use and should not be committed.
 
-## How the pieces fit
+If you are connecting this checkout to Base44, install the CLI by following the [Base44 CLI setup guide](https://docs.base44.com/developers/references/cli/get-started/overview.md), then run:
 
-- **Pages** are files in `src/routes/`. A route's `loader` runs on the server for a document request and in the browser for a client navigation; `Route.useLoaderData()` gives the component the resolved data.
-- **Server functions** (in `src/lib/server-fns.js`, created with the first one) are RPCs created with `createServerFn`. `src/start.js` runs every one of them through `authMiddleware`, which sends the visitor's token along, so `context.getBase44()` returns a client acting as that visitor and entity access rules apply. `context.getBase44().asServiceRole` bypasses them, so use it only after authenticating the caller (`.middleware([requireUser])`) and checking they may access the records involved: server functions and server routes are public endpoints anyone can call with any input. See **Server Security** in `AGENTS.md`. Call it only in handlers that need Base44: it reads the platform headers, and a handler that never calls it works without them.
-- **Secrets** are read in server code with `import { secrets } from "base44:runtime"` → `secrets.get("NAME")`, inside a handler. Never `process.env`.
-- **Server routes** (`src/routes/api/*.js`) are raw HTTP endpoints for URLs something other than the app's own code requests (webhooks, downloads, feeds); the app's pages call server functions. `src/start.js` runs every request through `base44RequestMiddleware`, so their `server.handlers` receive the same `context.getBase44()` (`({ request, params, context }) => …`).
-- **Server-only code** lives in `*.server.js` files (TanStack refuses to bundle them for the browser).
-- **Auth** is resolved client-side after hydration (`useAuth()`); the server is anonymous on a document request, so give per-user pages `ssr: false`.
-- **Sign-in and gated pages** are not wired in the starter: `src/components/auth/` holds the pages (login, register, password reset, MCP consent) and a login gate for `src/routes/_authed/`, to add when the app needs them. See **Adding Authentication** in `AGENTS.md`.
-- **AI**: TanStack AI is installed and runs on the Base44 AI gateway, with no API key and usage billed to the app's AI credits. `gatewayModel(context.getBase44())` in `src/lib/ai.server.js` builds the adapter; `AGENTS.md` has a streaming chat example (a server function plus `useChat`).
-- **Caching**: the platform caches only what a route opts into via `headers()` (`Cache-Control: public, s-maxage=…`). Everything else is served fresh.
+```bash
+base44 login
+base44 link
+```
+
+`base44 link` associates this local checkout with an app you have access to. Do not copy another person's app ID or credentials into your own deployment.
+
+## Run and build
+
+The package scripts are:
+
+```bash
+npm run dev      # start the Vite development server
+npm run lint     # check JavaScript and JSX
+npm run build    # create the production build
+npm run preview  # preview a completed Vite build
+```
+
+The repository currently has no tracked `src/` directory, so these commands cannot serve a complete application until its route and application files are added. Once the source is present, start local development with `npm run dev`. For a Base44-connected workflow, use `base44 dev` if supported by your installed CLI version and app configuration.
+
+To deploy through Base44 after the app has been implemented and configured:
+
+```bash
+npm run build
+base44 deploy
+```
+
+You can also publish through the Base44 builder. Follow the platform's current deployment instructions if your CLI version uses different commands.
+
+## Project files
+
+- `package.json` — scripts and direct JavaScript dependencies.
+- `package-lock.json` — exact dependency tree used by `npm ci`.
+- `vite.config.js` — Vite, React, TanStack Start, Cloudflare, and Base44 build integration.
+- `wrangler.jsonc` — Cloudflare Worker entry and compatibility settings.
+- `tailwind.config.js`, `postcss.config.js` — styling/build configuration.
+- `eslint.config.js` — lint configuration.
+- `components.json` — shared UI component configuration.
+- `src/` — application source is not present in the current repository snapshot; add it before expecting application pages to run.
+
+The configured stack is JavaScript with React 19, TanStack Start/Router, Vite, and a Cloudflare Worker runtime. The dependency manifest also includes UI, mapping, charting, form, and other libraries; import a library in application code only when the feature needs it.
+
+## Development notes
+
+- Keep local environment files, build output, and `node_modules` out of commits. The `.gitignore` already excludes these generated/local files.
+- Run `npm run lint` before submitting changes.
+- Do not place server credentials in browser-exposed `VITE_` variables.
+- Server functions and API routes must validate incoming data and enforce authorization on the server.
+- For a clearer setup and contribution checklist, see [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
+
+## License
+
+No license is currently specified in this repository. Ask the project owner before reusing or redistributing the code.
